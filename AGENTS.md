@@ -8,12 +8,18 @@
 
 ## Commands
 - Run: `bun run index.ts`
+- Test: `bun test`
+- Compile: `bun build index.ts --compile --outfile weather-cli.exe`
 - No build step — `noEmit: true`, Bun runs TS directly
-- No test/lint/typecheck scripts or frameworks installed
+
+## Dependencies
+- `picocolors` — ANSI colors for terminal UI
 
 ## Project structure
-- Single entrypoint: `index.ts` (only `.ts` file)
-- CLI app using OpenMeteo APIs (geocoding + forecast)
+- `index.ts` — Entrypoint with full CLI menu loop
+- `src/config.ts` — Config loading/saving to `~/.config/weather-cli/config.json`
+- `src/api.ts` — OpenMeteo geocoding + forecast API calls
+- `src/ui.ts` — Terminal UI with colors and loading indicators
 
 ## Conventions
 - README is in Spanish, UI strings should be in Spanish

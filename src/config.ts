@@ -1,4 +1,6 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir, platform } from 'node:os';
+import { join } from 'node:path';
 
 export interface CityEntry {
   name: string;
@@ -12,16 +14,34 @@ export interface Config {
   unit: 'celsius' | 'fahrenheit';
 }
 
-const CONFIG_PATH = 'weather-config.json';
+function getConfigDir(): string {
+  if (process.env.WEATHER_CLI_CONFIG_DIR) {
+    return process.env.WEATHER_CLI_CONFIG_DIR;
+  }
+  const base = platform() === 'win32'
+    ? join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'))
+    : join(homedir(), '.config');
+  return join(base, 'weather-cli');
+}
+
+function getConfigPath(): string {
+  return join(getConfigDir(), 'config.json');
+}
 
 export function loadConfig(): Config {
-  if (!existsSync(CONFIG_PATH)) {
+  const path = getConfigPath();
+  try {
+    const raw = readFileSync(path, 'utf-8');
+    return JSON.parse(raw) as Config;
+  } catch {
     return { defaultCity: null, cities: [], unit: 'celsius' };
   }
-  const raw = readFileSync(CONFIG_PATH, 'utf-8');
-  return JSON.parse(raw) as Config;
 }
 
 export function saveConfig(config: Config): void {
-  writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+  const dir = getConfigDir();
+  if (!existsSync(dir)) {
+    mkdirSync(dir, { recursive: true });
+  }
+  writeFileSync(getConfigPath(), JSON.stringify(config, null, 2));
 }

@@ -1,20 +1,23 @@
 import * as readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { type Config, loadConfig, saveConfig } from './src/config';
-import { searchCity, getWeather } from './src/api';
-import { showMenu, showWeather, showError, showSuccess, showCities } from './src/ui';
+import { searchCity, getWeather, getForecast } from './src/api';
+import { showMenu, showWeather, showError, showSuccess, showCities, showLoading, clearLoading, showForecast } from './src/ui';
 
 async function getCoords(config: Config, cityName: string): Promise<{ lat: number; lon: number } | null> {
   const entry = config.cities.find(c => c.name === cityName);
   if (entry) {
     return { lat: entry.latitude, lon: entry.longitude };
   }
+  showLoading('Buscando ciudad');
   try {
     const results = await searchCity(cityName);
+    clearLoading();
     const first = results[0];
     if (!first) return null;
     return { lat: first.latitude, lon: first.longitude };
   } catch {
+    clearLoading();
     return null;
   }
 }
@@ -36,10 +39,13 @@ async function main() {
       saveConfig(config);
       return;
     }
+    showLoading('Consultando clima');
     try {
       const weather = await getWeather(coords.lat, coords.lon, config.unit);
+      clearLoading();
       showWeather(config.defaultCity, weather.temperature, weather.unit);
     } catch (e) {
+      clearLoading();
       showError(`Error al obtener clima: ${e instanceof Error ? e.message : 'desconocido'}`);
     }
   }
@@ -50,10 +56,13 @@ async function main() {
       return;
     }
     for (const entry of config.cities) {
+      showLoading(`Consultando clima de ${entry.name}`);
       try {
         const weather = await getWeather(entry.latitude, entry.longitude, config.unit);
+        clearLoading();
         showWeather(entry.name, weather.temperature, weather.unit);
       } catch (e) {
+        clearLoading();
         showError(`Error con "${entry.name}": ${e instanceof Error ? e.message : 'desconocido'}`);
       }
     }
@@ -65,8 +74,10 @@ async function main() {
       showError('Nombre invalido');
       return;
     }
+    showLoading('Buscando ciudades');
     try {
       const results = await searchCity(query.trim());
+      clearLoading();
       if (results.length === 0) {
         showError('No se encontraron resultados');
         return;
@@ -98,6 +109,7 @@ async function main() {
       saveConfig(config);
       showSuccess(`"${selected.name}" agregada correctamente`);
     } catch (e) {
+      clearLoading();
       showError(`Error: ${e instanceof Error ? e.message : 'desconocido'}`);
     }
   }
@@ -156,6 +168,45 @@ async function main() {
     showSuccess(`Unidad cambiada a ${label}`);
   }
 
+  async function handleDefaultForecast(): Promise<void> {
+    if (!config.defaultCity) {
+      showError('No hay ciudad default configurada');
+      return;
+    }
+    const coords = await getCoords(config, config.defaultCity);
+    if (!coords) {
+      showError(`Ciudad "${config.defaultCity}" no encontrada`);
+      return;
+    }
+    showLoading('Consultando pronóstico');
+    try {
+      const forecast = await getForecast(coords.lat, coords.lon, config.unit);
+      clearLoading();
+      showForecast(config.defaultCity, forecast.days, forecast.unit);
+    } catch (e) {
+      clearLoading();
+      showError(`Error al obtener pronóstico: ${e instanceof Error ? e.message : 'desconocido'}`);
+    }
+  }
+
+  async function handleAllForecasts(): Promise<void> {
+    if (config.cities.length === 0) {
+      showError('No hay ciudades registradas');
+      return;
+    }
+    for (const entry of config.cities) {
+      showLoading(`Consultando pronóstico de ${entry.name}`);
+      try {
+        const forecast = await getForecast(entry.latitude, entry.longitude, config.unit);
+        clearLoading();
+        showForecast(entry.name, forecast.days, forecast.unit);
+      } catch (e) {
+        clearLoading();
+        showError(`Error con "${entry.name}": ${e instanceof Error ? e.message : 'desconocido'}`);
+      }
+    }
+  }
+
   while (running) {
     const unitLabel = config.unit === 'celsius' ? '°C' : '°F';
     showMenu(config.cities.length, unitLabel);
@@ -178,6 +229,12 @@ async function main() {
         break;
       case '5':
         await handleSetDefault();
+        break;
+      case '6':
+        await handleDefaultForecast();
+        break;
+      case '7':
+        await handleAllForecasts();
         break;
       case '8':
         handleToggleUnit();
