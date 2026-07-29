@@ -16,10 +16,14 @@
 - `picocolors` — ANSI colors for terminal UI
 
 ## Project structure
-- `index.ts` — Entrypoint with full CLI menu loop
-- `src/config.ts` — Config loading/saving to `~/.config/weather-cli/config.json`
-- `src/api.ts` — OpenMeteo geocoding + forecast API calls
-- `src/ui.ts` — Terminal UI with colors and loading indicators
+- `index.ts` — Root entrypoint, imports and runs `main()` from `src/index.ts`
+- `src/index.ts` — Entrypoint with CLI menu loop
+- `src/actions/` — User-action handlers (getWeather, addCity, removeCity, setDefaultCity, listCities)
+- `src/presentation/` — Terminal UI (menu, output, input)
+- `src/storage/` — Config/settings persistence (settingsStorage, citiesStorage)
+- `src/types/` — Shared type definitions (City, Weather, MenuOption)
+- `src/api/` — OpenMeteo integrations (geocoding, weather)
+- `src/utils/` — Helpers (constants, format, colors)
 
 ## Conventions
 - README is in Spanish, UI strings should be in Spanish

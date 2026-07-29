@@ -1,4 +1,4 @@
-import { describe, test, expect, afterEach, mock } from 'bun:test';
+import { describe, test, expect, afterEach } from 'bun:test';
 
 const origFetch = globalThis.fetch;
 
@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 function mockFetch(data: unknown, ok = true) {
-  const fakeFetch = (input: string | URL | Request, init?: RequestInit) =>
+  const fakeFetch = () =>
     Promise.resolve(
       new Response(JSON.stringify(data), {
         status: ok ? 200 : 404,
@@ -18,41 +18,13 @@ function mockFetch(data: unknown, ok = true) {
   globalThis.fetch = fakeFetch as typeof fetch;
 }
 
-describe('searchCity', () => {
-  test('returns parsed city results', async () => {
-    mockFetch({
-      results: [
-        { name: 'Madrid', latitude: 40.4168, longitude: -3.7038, country: 'España' },
-      ],
-    });
-    const { searchCity } = await import('./api');
-    const results = await searchCity('Madrid');
-    expect(results).toHaveLength(1);
-    expect(results[0]!.name).toBe('Madrid');
-    expect(results[0]!.country).toBe('España');
-  });
-
-  test('returns empty array when no results', async () => {
-    mockFetch({});
-    const { searchCity } = await import('./api');
-    const results = await searchCity('xyz');
-    expect(results).toEqual([]);
-  });
-
-  test('throws on HTTP error', async () => {
-    mockFetch(null, false);
-    const { searchCity } = await import('./api');
-    expect(searchCity('error')).rejects.toThrow();
-  });
-});
-
 describe('getWeather', () => {
   test('returns temperature and unit', async () => {
     mockFetch({
       current: { temperature_2m: 22.5 },
       current_units: { temperature_2m: '°C' },
     });
-    const { getWeather } = await import('./api');
+    const { getWeather } = await import('./weather');
     const result = await getWeather(40.4168, -3.7038, 'celsius');
     expect(result.temperature).toBe(22.5);
     expect(result.unit).toBe('°C');
@@ -63,14 +35,14 @@ describe('getWeather', () => {
       current: { temperature_2m: 72 },
       current_units: { temperature_2m: '°F' },
     });
-    const { getWeather } = await import('./api');
+    const { getWeather } = await import('./weather');
     const result = await getWeather(40.4168, -3.7038, 'fahrenheit');
     expect(result.unit).toBe('°F');
   });
 
   test('throws when current data missing', async () => {
     mockFetch({});
-    const { getWeather } = await import('./api');
+    const { getWeather } = await import('./weather');
     expect(getWeather(0, 0, 'celsius')).rejects.toThrow();
   });
 });
@@ -85,7 +57,7 @@ describe('getForecast', () => {
       },
       daily_units: { temperature_2m_max: '°C' },
     });
-    const { getForecast } = await import('./api');
+    const { getForecast } = await import('./weather');
     const result = await getForecast(40.4168, -3.7038, 'celsius');
     expect(result.days).toHaveLength(5);
     expect(result.days[0]!.date).toBe('2026-07-29');
@@ -103,7 +75,7 @@ describe('getForecast', () => {
       },
       daily_units: { temperature_2m_max: '°F' },
     });
-    const { getForecast } = await import('./api');
+    const { getForecast } = await import('./weather');
     const result = await getForecast(40.4168, -3.7038, 'fahrenheit');
     expect(result.unit).toBe('°F');
     expect(result.days).toHaveLength(5);
@@ -111,7 +83,7 @@ describe('getForecast', () => {
 
   test('throws when daily data missing', async () => {
     mockFetch({});
-    const { getForecast } = await import('./api');
+    const { getForecast } = await import('./weather');
     expect(getForecast(0, 0, 'celsius')).rejects.toThrow();
   });
 });

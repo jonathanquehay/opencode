@@ -1,12 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
-
-export interface CityEntry {
-  name: string;
-  latitude: number;
-  longitude: number;
-}
+import type { CityEntry } from '../types/City';
 
 export interface Config {
   defaultCity: string | null;
